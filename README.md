@@ -137,6 +137,12 @@ upstream metadata, not proof that a dependency is safe.  Review the PR diff and
 run consuming workflows in PR CI.
 
 The same token used by this Action must read every referenced action repository.
+Opening a PR that updates `.github/workflows/actions.lock` also requires
+**Workflows: write**.  With OIDC, approve that permission on the Lockfile
+Maintenance App installation and set `workflows: true` in
+`.github/lockfile-maintenance-auth.yml` on the default branch.  The broker grants
+this permission to authorized runs on that branch.  With `auth: token`, supply a
+token with permission to update workflow files.
 `gh` must already be installed.  `setup-actions-lock` defaults to `true` and
 installs or replaces the extension with tested version v0.4.0 when needed;
 set it to `false` for a manually provisioned v0.4.0.  On self-hosted runners this
@@ -450,7 +456,7 @@ Only `schedule` and `workflow_dispatch` runs of this workflow on GitHub-hosted r
 
 The broker checks the App installation and the repository's current ID, owner, and default branch on each exchange.  Removing the repository from the installation, uninstalling the App, or suspending it prevents new tokens from being issued.  Limits apply independently to each repository: three exchanges per run attempt, ten per hour, and thirty per day.  Failed exchanges after identity verification also count toward these limits.
 
-The fixed broker endpoint is `https://lockfile-maintenance-auth.idaemons.org/token`.  GitHub remains the identity provider; the broker validates the signed identity and returns an installation token restricted to the calling repository, with contents and pull requests write permissions.  No App private key or `token:` input is needed in the consuming repository.  The Action masks issued tokens and attempts to revoke the installation token on both success and failure.  A terminated runner may leave it valid until its GitHub expiry (normally one hour).
+The fixed broker endpoint is `https://lockfile-maintenance-auth.idaemons.org/token`.  GitHub remains the identity provider.  The broker validates the signed identity and returns an installation token restricted to the calling repository, with contents and pull requests write permissions.  Repositories that enable `workflows: true` also grant authorized default-branch runs permission to update workflow files anywhere in the repository.  No App private key or `token:` input is needed in the consuming repository.  The Action masks issued tokens and attempts to revoke the installation token on both success and failure.  A terminated runner may leave it valid until its GitHub expiry (normally one hour).
 
 OIDC identifies the workflow, not this composite Action or its version.  Treat the authorized workflow and its repository configuration as trusted code.  The installation token grants repository write access; GitHub does not restrict it to lockfiles.
 
